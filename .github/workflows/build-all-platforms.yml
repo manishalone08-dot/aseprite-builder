@@ -28,7 +28,7 @@ jobs:
             VERSION=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
             echo "Latest version: $VERSION"
           fi
-          
+
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "download_url=https://github.com/aseprite/aseprite/archive/refs/tags/${VERSION}.zip" >> $GITHUB_OUTPUT
 
@@ -57,11 +57,6 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Windows-Release-x64.zip" -OutFile "skia.zip" -UseBasicParsing
           Expand-Archive -Force "skia.zip" "skia"
-          
-          # Download icudtl.dat (required for ICU support)
-          mkdir skia\out\Release-x64 -Force
-          Invoke-WebRequest -Uri "https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/icudtl.dat" -OutFile "skia/out/Release-x64/icudtl.dat" -UseBasicParsing
-          Write-Host "Skia extracted successfully with icudtl.dat"
 
       - name: Initialize MSVC Environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -124,9 +119,8 @@ jobs:
 
       - name: Download & Extract Skia
         run: |
-          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Linux-Release-x64-libstdc++.zip
-          unzip Skia-Linux-Release-x64-libstdc++.zip -d skia
-          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/icudtl.dat -O skia/out/Release-x64/icudtl.dat
+          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Linux-Release-x64.zip
+          unzip Skia-Linux-Release-x64.zip -d skia
 
       - name: Configure Build
         run: |
@@ -160,16 +154,16 @@ jobs:
         run: |
           VERSION=${{ needs.fetch-version.outputs.version }}
           VERSION_CLEAN=${VERSION#v}
-          
+
           mkdir -p aseprite_deb/opt/aseprite
           mkdir -p aseprite_deb/usr/bin
           mkdir -p aseprite_deb/usr/share/applications
           mkdir -p aseprite_deb/DEBIAN
-          
+
           cp -r build/bin/* aseprite_deb/opt/aseprite/
-          
+
           ln -s /opt/aseprite/aseprite aseprite_deb/usr/bin/aseprite
-          
+
           cat <<EOF > aseprite_deb/DEBIAN/control
           Package: aseprite
           Version: $VERSION_CLEAN
@@ -180,7 +174,7 @@ jobs:
           Description: Animated sprite editor & pixel art tool
            Aseprite is a pixel art tool to create 2D animations, sprites, and any kind of graphics for games.
           EOF
-          
+
           cat <<EOF > aseprite_deb/usr/share/applications/aseprite.desktop
           [Desktop Entry]
           Name=Aseprite
@@ -191,7 +185,7 @@ jobs:
           Type=Application
           Categories=Graphics;2DGraphics;RasterGraphics;
           EOF
-          
+
           dpkg-deb --build aseprite_deb Aseprite-${{ needs.fetch-version.outputs.version }}-Linux.deb
 
       - name: Upload Artifacts
@@ -222,9 +216,8 @@ jobs:
 
       - name: Download & Extract Skia
         run: |
-          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-arm64.zip
-          unzip Skia-macOS-Release-arm64.zip -d skia
-          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/icudtl.dat -O skia/out/Release-arm64/icudtl.dat
+          curl -fL -o skia.zip https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-arm64.zip
+          unzip -q skia.zip -d skia
 
       - name: Configure Build
         run: |
@@ -260,7 +253,7 @@ jobs:
   build-macos-x64:
     name: Build macOS (Intel)
     needs: fetch-version
-    runs-on: macos-13
+    runs-on: macos-15-intel
     permissions:
       contents: write
     steps:
@@ -277,9 +270,8 @@ jobs:
 
       - name: Download & Extract Skia
         run: |
-          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-x64.zip
-          unzip Skia-macOS-Release-x64.zip -d skia
-          wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/icudtl.dat -O skia/out/Release-x64/icudtl.dat
+          curl -fL -o skia.zip https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-x64.zip
+          unzip -q skia.zip -d skia
 
       - name: Configure Build
         run: |
@@ -332,13 +324,13 @@ jobs:
           name: Aseprite ${{ needs.fetch-version.outputs.version }}
           body: |
             Aseprite ${{ needs.fetch-version.outputs.version }} - Multi-platform builds
-            
+
             **Downloads:**
             - Windows: Aseprite-${{ needs.fetch-version.outputs.version }}-Windows.zip
             - Linux: Aseprite-${{ needs.fetch-version.outputs.version }}-Linux.tar.gz (portable) / .deb (package)
             - macOS (Apple Silicon): Aseprite-${{ needs.fetch-version.outputs.version }}-macOS-arm64.zip
             - macOS (Intel): Aseprite-${{ needs.fetch-version.outputs.version }}-macOS-x64.zip
-            
+
             **Note:** These builds are for personal use only. Please support the developers by purchasing Aseprite at https://www.aseprite.org/
           files: |
             artifacts/**/*.zip
